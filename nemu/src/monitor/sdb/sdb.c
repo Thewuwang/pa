@@ -132,6 +132,7 @@ static int cmd_info(char *args){
   }
   if(c == 'r'){
     isa_reg_display();
+    return 0;
   }
   if(c == 'w'){
 
