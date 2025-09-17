@@ -54,6 +54,10 @@ static int cmd_q(char *args) {
 
 static int cmd_help(char *args);
 
+static int cmd_si(char *args);
+
+static int cmd_info(char *args);
+
 static struct {
   const char *name;
   const char *description;
@@ -62,7 +66,8 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
-
+  { "si", "Let the program execute N instructions step by step and then pause the execution, when N is not provided, the default is 1", cmd_si },
+  { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },
   /* TODO: Add more commands */
 
 };
@@ -91,6 +96,51 @@ static int cmd_help(char *args) {
   }
   return 0;
 }
+
+static int cmd_si(char *args){
+  char *arg = strtok(NULL, " ");
+  if(arg == NULL){
+    cpu_exec(1);
+    return 0;
+  }
+    uint64_t n;
+    int result = sscanf(arg,"%lu",&n);
+    if(result != 1){
+      printf("Unknown command '%s'\n", arg);
+      return 0;
+    }
+    if (n == 0) {
+        // 参数为 0，不允许执行 0 条指令
+        printf("Error: Argument must be a positive integer.\n");
+        return 0;
+    }
+    cpu_exec(n);  // 执行 n 条指令
+    return 0;
+}
+
+static int cmd_info(char *args){
+  char *arg = strtok(NULL, " ");
+  if(arg == NULL){
+    printf("info r:Print register status.info w:Print watchpoint information");
+    return 0;
+  }
+  char c;
+  int result = sscanf(arg,"%c",&c);
+  if(result != 1){
+    printf("Unknown command '%s'\n", arg);
+      return 0;
+  }
+  if(c == 'r'){
+    isa_reg_display();
+  }
+  if(c == 'w'){
+
+  }
+  printf("Unknown command '%s'\n", arg);
+      return 0;
+}
+
+
 
 void sdb_set_batch_mode() {
   is_batch_mode = true;
