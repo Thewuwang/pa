@@ -58,6 +58,8 @@ static int cmd_si(char *args);
 
 static int cmd_info(char *args);
 
+static int cmd_x(char *args);
+
 static struct {
   const char *name;
   const char *description;
@@ -67,7 +69,8 @@ static struct {
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
   { "si", "Let the program execute N instructions step by step and then pause the execution, when N is not provided, the default is 1", cmd_si },
-  { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },
+  { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },  
+  { "x", "x N EXPR", cmd_x },
   /* TODO: Add more commands */
 
 };
@@ -139,6 +142,36 @@ static int cmd_info(char *args){
   }
   printf("Unknown command '%s'\n", arg);
       return 0;
+}
+
+static int cmd_x(char *args){
+  int n,addr,r;
+  char *arg = strtok(NULL, " ");
+  if (arg == NULL) {
+    printf("Missing count argument.\n");
+    return 0;
+  }
+  int result = sscanf(arg,"%d",&n);
+  if(result != 1){
+    printf("Unknown command '%s'\n", arg);
+    return 0;
+  }
+  char *arg2 = strtok(NULL, " ");
+  if (arg2 == NULL) {
+    printf("Missing count argument.\n");
+    return 0;
+  }
+  result = sscanf(arg2,"%x",&addr);
+  if(result != 1){
+    printf("Unknown command '%s'\n", arg);
+    return 0;
+  }
+  for(int i =0;n > i ;i++){
+    r=isa_mmu_check(addr, 4, 16);
+    printf("%x:",addr);
+    printf("%x/n",r);
+  }
+  return 0;
 }
 
 
