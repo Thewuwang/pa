@@ -161,14 +161,14 @@ static int cmd_x(char *args){
     printf("Missing count argument.\n");
     return 0;
   }
-  result = sscanf(arg2,"%x",&addr);
+  result = sscanf(arg2,"%i",&addr);
   if(result != 1){
     printf("Unknown command '%s'\n", arg);
     return 0;
   }
   for(int i =0;n > i ;i++){
     r=isa_mmu_check(addr, 4, 16);
-    printf("%x:",addr);
+    printf("0x%x:",addr);
     printf("%x\n",r);
   }
   return 0;
