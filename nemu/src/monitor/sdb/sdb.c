@@ -18,6 +18,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include "memory/vaddr.h" 
 
 static int is_batch_mode = false;
 
@@ -145,7 +146,8 @@ static int cmd_info(char *args){
 }
 
 static int cmd_x(char *args){
-  int n,addr,r;
+  int n;
+  long addr_long;
   char *arg = strtok(NULL, " ");
   if (arg == NULL) {
     printf("Missing count argument.\n");
@@ -161,15 +163,16 @@ static int cmd_x(char *args){
     printf("Missing count argument.\n");
     return 0;
   }
-  result = sscanf(arg2,"%i",&addr);
+  result = sscanf(arg2,"%li",&addr_long);
+  vaddr_t addr=(vaddr_t)addr_long;
   if(result != 1){
     printf("Unknown command '%s'\n", arg);
     return 0;
   }
   for(int i =0;n > i ;i++){
-    r=isa_mmu_check(addr, 4, 16);
-    printf("0x%x:",addr);
-    printf("%x\n",r);
+    word_t val =vaddr_read(addr+i*4,4);
+    printf("0x%08x:",addr+i*4);
+    printf("0x%08x\n",val);
   }
   return 0;
 }
