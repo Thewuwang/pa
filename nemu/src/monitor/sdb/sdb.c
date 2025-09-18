@@ -169,10 +169,10 @@ static int cmd_x(char *args){
     printf("Unknown command '%s'\n", arg);
     return 0;
   }
+  printf("0x%08x:",addr);
   for(int i =0;n > i ;i++){
     word_t val =vaddr_read(addr+i*4,4);
-    printf("0x%08x:",addr+i*4);
-    printf("0x%08x\n",val);
+    printf("0x%08x   ",val);
   }
   return 0;
 }
