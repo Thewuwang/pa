@@ -169,7 +169,7 @@ static int cmd_x(char *args){
   for(int i =0;n > i ;i++){
     r=isa_mmu_check(addr, 4, 16);
     printf("%x:",addr);
-    printf("%x/n",r);
+    printf("%x\n",r);
   }
   return 0;
 }
