@@ -183,7 +183,7 @@ static int cmd_x(char *args){
 static int cmd_p(char *args){
   _Bool success=true;
   word_t val=expr(args,&success);
-  printf("%08x\n",val);
+  printf("0x%08x\n",val);
   return 0;
 }
 
