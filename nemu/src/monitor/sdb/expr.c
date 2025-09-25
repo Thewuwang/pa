@@ -275,13 +275,13 @@ word_t expr(char *e, bool *success) {
         *success = false;
         return 0;
     }
-    printf("1");
+  
     // 如果没有任何token
     if (nr_token == 0) {
         *success = false;
         return 0;
     }
-    printf("2");
+ 
     // 进行递归求值
     return eval(0, nr_token - 1, success);
 }
