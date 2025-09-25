@@ -61,6 +61,8 @@ static int cmd_info(char *args);
 
 static int cmd_x(char *args);
 
+static int cmd_p(char *args);
+
 static struct {
   const char *name;
   const char *description;
@@ -72,6 +74,7 @@ static struct {
   { "si", "Let the program execute N instructions step by step and then pause the execution, when N is not provided, the default is 1", cmd_si },
   { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },  
   { "x", "x N EXPR", cmd_x },
+  { "p", "p $eax + 1", cmd_p },
   /* TODO: Add more commands */
 
 };
@@ -177,7 +180,13 @@ static int cmd_x(char *args){
   return 0;
 }
 
-
+static int cmd_p(char *args){
+  char *arg = strtok(NULL, " ");
+  _Bool *success=NULL;
+  word_t val=expr(arg,success);
+  printf("%08x\n",val);
+  return 0;
+}
 
 void sdb_set_batch_mode() {
   is_batch_mode = true;
