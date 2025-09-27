@@ -37,7 +37,7 @@ void init_wp_pool() {
     wp_pool[i].NO = i;
     wp_pool[i].next = (i == NR_WP - 1 ? NULL : &wp_pool[i + 1]);
   }
-
+  printf("Watchpoint.No: %d\n",wp_pool[3].NO);
   head = NULL;
   free_ = wp_pool;
 }
