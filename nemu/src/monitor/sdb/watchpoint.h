@@ -18,10 +18,7 @@ typedef struct watchpoint {
 } WP;
 
 // 声明全局变量
-WP wp_pool[NR_WP];
-extern WP *head;     // 已使用观察点链表头
-extern WP *free_;    // 空闲观察点链表头
-
+static WP wp_pool[NR_WP];
 // 声明函数
 void init_wp_pool(void);
 void free_wp(WP *wp);
