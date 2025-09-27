@@ -22,7 +22,10 @@ typedef struct watchpoint {
   struct watchpoint *next;
   
   /* TODO: Add more members if necessary */
-
+  bool flag;
+  char expr[100];
+  int new_value;
+  int old_value;
 } WP;
 
 static WP wp_pool[NR_WP] = {};
@@ -33,6 +36,9 @@ void init_wp_pool() {
   for (i = 0; i < NR_WP; i ++) {
     wp_pool[i].NO = i;
     wp_pool[i].next = (i == NR_WP - 1 ? NULL : &wp_pool[i + 1]);
+    wp_pool[i].flag = 0;
+    wp_pool[i].new_value = 0;
+    wp_pool[i].old_value = 0;
   }
 
   head = NULL;
@@ -40,3 +46,34 @@ void init_wp_pool() {
 }
 
 /* TODO: Implement the functionality of watchpoint */
+WP* new_wp(){
+  for (WP* p = free_;p->next != NULL;p=p->next){
+    if(p->flag== 0){
+      p->flag = 1;
+      if(head == NULL){
+        head = p;
+      }
+      return p;
+    }
+  }
+  printf("no unused point");
+  assert(0);
+  return NULL;
+}
+
+void free_wp(WP *wp){
+  if(head -> NO == wp->NO){
+    head ->flag=0;
+    head=NULL;
+    printf("Delete watchpoint  success.\n");
+    return ;
+  }
+  for(WP* p=head;p->next !=NULL;p=p->next){
+    if(p->next->NO==wp->NO){
+      p->next=p->next->next;
+      p->next->flag=0;
+      printf("free succes.\n");
+      return ;
+    }
+  }
+}

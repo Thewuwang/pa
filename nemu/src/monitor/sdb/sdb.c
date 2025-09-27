@@ -19,6 +19,7 @@
 #include <readline/history.h>
 #include "sdb.h"
 #include "memory/vaddr.h" 
+#include "watchpoint.h"
 
 static int is_batch_mode = false;
 
@@ -63,6 +64,16 @@ static int cmd_x(char *args);
 
 static int cmd_p(char *args);
 
+static int cmd_d(char *args);
+
+static int cmd_w(char *args);
+
+void sdb_watchpoint_display();
+
+void delete_watchpoint(int no);
+
+void create_watchpoint(char* args);
+
 static struct {
   const char *name;
   const char *description;
@@ -74,7 +85,9 @@ static struct {
   { "si", "Let the program execute N instructions step by step and then pause the execution, when N is not provided, the default is 1", cmd_si },
   { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },  
   { "x", "x N EXPR", cmd_x },
-  { "p", "p $eax + 1", cmd_p },
+  { "p", "p EXPR", cmd_p },
+  { "d", "d N", cmd_d },
+  { "w", "w EXPR", cmd_w },
   /* TODO: Add more commands */
 
 };
@@ -142,39 +155,30 @@ static int cmd_info(char *args){
     return 0;
   }
   if(c == 'w'){
-
+     sdb_watchpoint_display();
+     return 0;
   }
   printf("Unknown command '%s'\n", arg);
-      return 0;
+  return 0;
 }
 
 static int cmd_x(char *args){
-  int n;
-  long addr_long;
-  char *arg = strtok(NULL, " ");
-  if (arg == NULL) {
-    printf("Missing count argument.\n");
-    return 0;
-  }
-  int result = sscanf(arg,"%d",&n);
-  if(result != 1){
-    printf("Unknown command '%s'\n", arg);
-    return 0;
-  }
-  char *arg2 = strtok(NULL, " ");
+  bool success=false;
+  char *arg1 = strtok(NULL, " ");
+   if (arg1 == NULL) {
+        printf("Error: Missing number argument\n");
+        printf("Usage: x <number> <expression>\n");
+        return 0;
+    }
+  int n =atoi(arg1);
+  char *arg2 = strtok(NULL, "\0");
   if (arg2 == NULL) {
-    printf("Missing count argument.\n");
-    return 0;
-  }
-  result = sscanf(arg2,"%li",&addr_long);
-  vaddr_t addr=(vaddr_t)addr_long;
-  if(result != 1){
-    printf("Unknown command '%s'\n", arg);
-    return 0;
-  }
-  printf("0x%08x:\n",addr);
-  for(int i =0;n > i ;i++){
-    word_t val =vaddr_read(addr+i*4,4);
+        printf("Error: Missing expression\n");
+        printf("Usage: x <number> <expression>\n");
+        return 0;
+    }
+  word_t val=expr(arg2,&success);
+  for(int i=0;i<n;i++){
     printf("0x%08x\n",val);
   }
   return 0;
@@ -186,6 +190,51 @@ static int cmd_p(char *args){
   printf("0x%08x\n",val);
   return 0;
 }
+
+static int cmd_w(char *args){
+  create_watchpoint(args);
+  return 0;
+}
+
+static int cmd_d(char *args){
+  if(args == NULL)
+        printf("No args.\n");
+    else{
+        delete_watchpoint(atoi(args));
+    }
+    return 0;
+}
+
+void sdb_watchpoint_display(){
+    bool flag = true;
+    for(int i = 0 ; i < NR_WP ; i ++){
+        if(wp_pool[i].flag){
+            printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",
+                    wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
+                flag = false;
+        }
+    }
+    if(flag) printf("No watchpoint now.\n");
+}
+
+void delete_watchpoint(int no){
+    for(int i = 0 ; i < NR_WP ; i ++)
+        if(wp_pool[i].NO == no){
+            free_wp(&wp_pool[i]);
+            return ;
+        }
+}
+
+void create_watchpoint(char* args){
+    WP *p =  new_wp();
+    strcpy(p -> expr, args);
+    bool success = false;
+    int tmp = expr(p -> expr,&success);
+   if(success) p -> old_value = tmp;
+   else printf("创建watchpoint的时候expr求值出现问题\n");
+    printf("Create watchpoint No.%d success.\n", p -> NO);
+}
+
 
 void sdb_set_batch_mode() {
   is_batch_mode = true;
