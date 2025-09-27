@@ -30,7 +30,7 @@ static inline void init_wp_pool(void) {
   free_ = wp_pool;
 }
 
- WP* new_wp(void) ;
+WP* new_wp(void) ;
 
 void free_wp(WP *wp);
 
