@@ -209,8 +209,7 @@ void sdb_watchpoint_display(){
     bool fg = true;
     for(int i = 0 ; i < NR_WP ; i ++){
         if(wp_pool[i].flag){
-            printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",
-                    wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
+            printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
                 fg = false;
         }
     }
