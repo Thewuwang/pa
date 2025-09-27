@@ -228,6 +228,7 @@ void delete_watchpoint(int no){
 
 void create_watchpoint(char* args){
     WP* p =  new_wp();
+    int i=1;
     strcpy(p->expr, args);
     bool success = false;
     int tmp = expr(p -> expr,&success);
@@ -239,6 +240,7 @@ void create_watchpoint(char* args){
     return ;
   }
     printf("Create watchpoint No.%d success.\n", p -> flag);
+    printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
     return ;
 }
 
@@ -288,7 +290,6 @@ void sdb_mainloop() {
 void init_sdb() {
   /* Compile the regular expressions. */
   init_regex();
-  printf("aaaaaaaaaaaaaaaaaaaaaa");
   /* Initialize the watchpoint pool. */
   init_wp_pool();
 }
