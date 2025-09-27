@@ -179,7 +179,7 @@ static int cmd_x(char *args){
     }
   word_t val=expr(arg2,&success);
   for(int i=0;i<n;i++){
-    printf("0x%08x\n",val);
+    printf("0x%08x\n",val+4*i);
   }
   return 0;
 }
