@@ -33,7 +33,7 @@ static WP *head = NULL, *free_ = NULL;
 
 void init_wp_pool() {
   int i;
-  for (i = 0; i < NR_WP; i ++) {
+  for (i = 0; i < NR_WP; i++) {
     wp_pool[i].NO = i;
     wp_pool[i].next = (i == NR_WP - 1 ? NULL : &wp_pool[i + 1]);
   }
@@ -69,7 +69,7 @@ void free_wp(WP *wp){
     if(p->next->NO==wp->NO){
       p->next=p->next->next;
       p->next->flag=0;
-      printf("free succes.\n");
+      printf("free success.\n");
       return ;
     }
   }
