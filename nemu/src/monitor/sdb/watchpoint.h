@@ -18,7 +18,7 @@ typedef struct watchpoint {
 } WP;
 
 // 声明全局变量
-WP wp_pool[NR_WP];
+static WP wp_pool[NR_WP];
 
 // 声明函数
 void init_wp_pool(void);
