@@ -288,6 +288,7 @@ void sdb_mainloop() {
 void init_sdb() {
   /* Compile the regular expressions. */
   init_regex();
+   printf("Watchpoint.No: %d\n",wp_pool[3].NO);
   /* Initialize the watchpoint pool. */
   init_wp_pool();
    printf("Watchpoint.No: %d\n",wp_pool[3].NO);
