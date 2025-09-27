@@ -30,31 +30,8 @@ static inline void init_wp_pool(void) {
   free_ = wp_pool;
 }
 
-static inline WP* new_wp(void) {
-  // 实现new_wp函数
-  if (free_ == NULL) return NULL;
-  WP* wp = free_;
-  free_ = free_->next;
-  wp->next = head;
-  head = wp;
-  return wp;
-}
+ WP* new_wp(void) ;
 
-static inline void free_wp(WP *wp) {
-if(head -> NO == wp->NO){
-    head ->flag=0;
-    head=NULL;
-    printf("Delete watchpoint  success.\n");
-    return ;
-  }
-  for(WP* p=head;p->next !=NULL;p=p->next){
-    if(p->next->NO==wp->NO){
-      p->next=p->next->next;
-      p->next->flag=0;
-      printf("free success.\n");
-      return ;
-    }
-  }
-}
+void free_wp(WP *wp);
 
 #endif
