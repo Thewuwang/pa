@@ -239,7 +239,7 @@ void create_watchpoint(char* args){
     printf("创建watchpoint的时候expr求值出现问题\n");
     return ;
   }
-    printf("Create watchpoint No.%d success.\n", p -> flag);
+    printf("Create watchpoint No.%d success.\n", p -> NO);
     printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
     return ;
 }
