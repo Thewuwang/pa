@@ -18,6 +18,8 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include "memory/vaddr.h" 
+#include "watchpoint.h"
 
 static int is_batch_mode = false;
 
@@ -54,6 +56,24 @@ static int cmd_q(char *args) {
 
 static int cmd_help(char *args);
 
+static int cmd_si(char *args);
+
+static int cmd_info(char *args);
+
+static int cmd_x(char *args);
+
+static int cmd_p(char *args);
+
+static int cmd_d(char *args);
+
+static int cmd_w(char *args);
+
+void sdb_watchpoint_display();
+
+void delete_watchpoint(int no);
+
+void create_watchpoint(char* args);
+
 static struct {
   const char *name;
   const char *description;
@@ -62,7 +82,12 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
-
+  { "si", "Let the program execute N instructions step by step and then pause the execution, when N is not provided, the default is 1", cmd_si },
+  { "info", "info r:Print register status.info w:Print watchpoint information", cmd_info },  
+  { "x", "x N EXPR", cmd_x },
+  { "p", "p EXPR", cmd_p },
+  { "d", "d N", cmd_d },
+  { "w", "w EXPR", cmd_w },
   /* TODO: Add more commands */
 
 };
@@ -91,6 +116,134 @@ static int cmd_help(char *args) {
   }
   return 0;
 }
+
+static int cmd_si(char *args){
+  char *arg = strtok(NULL, " ");
+  if(arg == NULL){
+    cpu_exec(1);
+    return 0;
+  }
+    uint64_t n;
+    int result = sscanf(arg,"%lu",&n);
+    if(result != 1){
+      printf("Unknown command '%s'\n", arg);
+      return 0;
+    }
+    if (n == 0) {
+        // 参数为 0，不允许执行 0 条指令
+        printf("Error: Argument must be a positive integer.\n");
+        return 0;
+    }
+    cpu_exec(n);  // 执行 n 条指令
+    return 0;
+}
+
+static int cmd_info(char *args){
+  char *arg = strtok(NULL, " ");
+  if(arg == NULL){
+    printf("info r:Print register status.info w:Print watchpoint information");
+    return 0;
+  }
+  char c;
+  int result = sscanf(arg,"%c",&c);
+  if(result != 1){
+    printf("Unknown command '%s'\n", arg);
+      return 0;
+  }
+  if(c == 'r'){
+    isa_reg_display();
+    return 0;
+  }
+  if(c == 'w'){
+     sdb_watchpoint_display();
+     return 0;
+  }
+  printf("Unknown command '%s'\n", arg);
+  return 0;
+}
+
+static int cmd_x(char *args){
+  bool success=false;
+  char *arg1 = strtok(NULL, " ");
+   if (arg1 == NULL) {
+        printf("Error: Missing number argument\n");
+        printf("Usage: x <number> <expression>\n");
+        return 0;
+    }
+  int n =atoi(arg1);
+  char *arg2 = strtok(NULL, "\0");
+  if (arg2 == NULL) {
+        printf("Error: Missing expression\n");
+        printf("Usage: x <number> <expression>\n");
+        return 0;
+    }
+  word_t addr = expr(arg2, &success);
+   for (int i = 0; i < n; i++) {
+        word_t data = vaddr_read(addr, 4);
+        printf("0x%08x: 0x%08x\n", addr, data);
+        addr += 4;
+    }
+  return 0;
+}
+
+static int cmd_p(char *args){
+  _Bool success=true;
+  word_t val=expr(args,&success);
+  printf("0x%08x\n",val);
+  return 0;
+}
+
+static int cmd_w(char *args){
+  create_watchpoint(args);
+  return 0;
+}
+
+static int cmd_d(char *args){
+  if(args == NULL)
+        printf("No args.\n");
+    else{
+        delete_watchpoint(atoi(args));
+    }
+    return 0;
+}
+
+void sdb_watchpoint_display(){
+    bool fg = true;
+    for(int i = 0 ; i < NR_WP ; i++){
+        if(1){
+          printf("Watchpoint.No: %d, expr = \"%s\", old_value = %d, new_value = %d\n",wp_pool[i].NO, wp_pool[i].expr,wp_pool[i].old_value, wp_pool[i].new_value);
+          fg = false;
+        }
+    }
+    if(fg){
+      printf("No watchpoint now.\n");
+    }
+}
+
+void delete_watchpoint(int no){
+    for(int i = 0 ; i < NR_WP ; i ++)
+        if(wp_pool[i].NO == no){
+            free_wp(&wp_pool[i]);
+            return ;
+        }
+}
+
+void create_watchpoint(char* args){
+    WP* p =  new_wp();
+    strcpy(p->expr, args);
+    bool success = false;
+    int tmp = expr(p -> expr,&success);
+   if(success){
+    p->old_value = tmp;
+   }
+   else {
+    printf("创建watchpoint的时候expr求值出现问题\n");
+    return ;
+  }
+    printf("Create watchpoint No.%d success.\n", p -> NO);
+    return ;
+}
+
 
 void sdb_set_batch_mode() {
   is_batch_mode = true;
@@ -125,7 +278,7 @@ void sdb_mainloop() {
     int i;
     for (i = 0; i < NR_CMD; i ++) {
       if (strcmp(cmd, cmd_table[i].name) == 0) {
-        if (cmd_table[i].handler(args) < 0) { return; }
+        if (cmd_table[i].handler(args) < 0) { return ; }
         break;
       }
     }
@@ -137,7 +290,6 @@ void sdb_mainloop() {
 void init_sdb() {
   /* Compile the regular expressions. */
   init_regex();
-
   /* Initialize the watchpoint pool. */
   init_wp_pool();
 }
