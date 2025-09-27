@@ -36,7 +36,7 @@ void init_wp_pool() {
   for (i = 0; i < NR_WP; i ++) {
     wp_pool[i].NO = i;
     wp_pool[i].next = (i == NR_WP - 1 ? NULL : &wp_pool[i + 1]);
-    wp_pool[i].flag = 0;
+    wp_pool[i].flag = false;
     wp_pool[i].new_value = 0;
     wp_pool[i].old_value = 0;
   }
@@ -48,8 +48,8 @@ void init_wp_pool() {
 /* TODO: Implement the functionality of watchpoint */
 WP* new_wp(){
   for (WP* p = free_;p->next != NULL;p=p->next){
-    if(p->flag== 0){
-      p->flag = 1;
+    if(p->flag== false){
+      p->flag = true;
       if(head == NULL){
         head = p;
       }
