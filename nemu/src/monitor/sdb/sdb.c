@@ -177,10 +177,12 @@ static int cmd_x(char *args){
         printf("Usage: x <number> <expression>\n");
         return 0;
     }
-  word_t val=expr(arg2,&success);
-  for(int i=0;i<n;i++){
-    printf("0x%08x\n",val+4*i);
-  }
+  word_t addr = expr(arg2, &success);
+   for (int i = 0; i < n; i++) {
+        word_t data = vaddr_read(addr, 4);
+        printf("0x%08x: 0x%08x\n", addr, data);
+        addr += 4;
+    }
   return 0;
 }
 
