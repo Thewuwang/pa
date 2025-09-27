@@ -20,7 +20,7 @@
 typedef struct watchpoint {
   int NO;
   struct watchpoint *next;
-
+  
   /* TODO: Add more members if necessary */
 
 } WP;
@@ -40,4 +40,3 @@ void init_wp_pool() {
 }
 
 /* TODO: Implement the functionality of watchpoint */
-

@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 #include <isa.h>
-
+#include <memory/vaddr.h>  
 /* We use the POSIX regex functions to process regular expressions.
  * Type 'man regex' for more information about POSIX regex functions.
  */
@@ -23,7 +23,12 @@
 enum {
     TK_NOTYPE = 256,
     TK_EQ,
+    TK_NEQ,        // 新增：不等于
+    TK_AND,        // 新增：逻辑与
     TK_NUM,
+    TK_HEX_NUM,    // 新增：十六进制数
+    TK_REG,        // 新增：寄存器
+    TK_DEREF,      // 新增：指针解引用
     TK_PLUS = '+',
     TK_MINUS = '-',
     TK_MUL = '*',
@@ -36,19 +41,25 @@ static struct rule {
     const char *regex;
     int token_type;
 } rules[] = {
-    {" +", TK_NOTYPE},    // spaces
-    {"\\+", TK_PLUS},     // plus
-    {"-", TK_MINUS},      // subtract
-    {"\\*", TK_MUL},      // multiply
-    {"/", TK_DIV},        // divide
-    {"\\(", TK_LPAREN},   // left parenthesis
-    {"\\)", TK_RPAREN},   // right parenthesis
-    {"==", TK_EQ},        // equal
-    {"[0-9]+", TK_NUM}    // number
+    {" +", TK_NOTYPE},        // spaces
+    {"\\+", TK_PLUS},         // plus
+    {"-", TK_MINUS},          // subtract
+    {"\\*", TK_MUL},          // multiply 
+    {"/", TK_DIV},            // divide
+    {"\\(", TK_LPAREN},       // left parenthesis
+    {"\\)", TK_RPAREN},       // right parenthesis
+    {"==", TK_EQ},            // equal
+    {"!=", TK_NEQ},           // not equal 
+    {"&&", TK_AND},           // logical and 
+    {"0x[0-9a-fA-F]+", TK_HEX_NUM}, // hexadecimal number 
+    {"\\$[a-zA-Z0-9_]+", TK_REG},   // register 
+    {"[0-9]+", TK_NUM}        // decimal number
 };
 
 #define NR_REGEX ARRLEN(rules)
 
+static bool check_parentheses(int p, int q, bool *success);
+static bool validate_parentheses();
 static regex_t re[NR_REGEX] = {};
 
 /* Rules are used for many times.
@@ -77,91 +88,75 @@ static Token tokens[32] __attribute__((used)) = {};
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
-  int position = 0;
-  int i;
-  regmatch_t pmatch;
+    int position = 0;
+    int i;
+    regmatch_t pmatch;
 
-  nr_token = 0;
+    nr_token = 0;
 
-  while (e[position] != '\0') {
-    /* Try all rules one by one. */
-    for (i = 0; i < NR_REGEX; i ++) {
-      if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
-        char *substr_start = e + position;
-        int substr_len = pmatch.rm_eo;
+    while (e[position] != '\0') {
+        /* Try all rules one by one. */
+        for (i = 0; i < NR_REGEX; i++) {
+            if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
+                char *substr_start = e + position;
+                int substr_len = pmatch.rm_eo;
 
-        Log("match rules[%d] = \"%s\" at position %d with len %d: %.*s",
-            i, rules[i].regex, position, substr_len, substr_len, substr_start);
+                Log("match rules[%d] = \"%s\" at position %d with len %d: %.*s",
+                    i, rules[i].regex, position, substr_len, substr_len, substr_start);
 
-        position += substr_len;
+                position += substr_len;
 
-        /* TODO: Now a new token is recognized with rules[i]. Add codes
-         * to record the token in the array `tokens'. For certain types
-         * of tokens, some extra actions should be performed.
-         */
-
-        switch (rules[i].token_type) {
-          case TK_NOTYPE:
-            // 对于无类型token（如空白符），不存入token数组，只推进位置
-            break;
-            
-          default:
-            // 对于其他类型的token，存入token数组
-            if (nr_token < 32) {
-              tokens[nr_token].type = rules[i].token_type;
-              // 复制token字符串内容
-              int copy_len = substr_len < 31 ? substr_len : 31;
-              strncpy(tokens[nr_token].str, substr_start, copy_len);
-              tokens[nr_token].str[copy_len] = '\0';
-              nr_token++;
-        }
-           break;
+                switch (rules[i].token_type) {
+                    case TK_NOTYPE:
+                        break;
+                    default:
+                        if (nr_token < 32) {
+                            tokens[nr_token].type = rules[i].token_type;
+                            int copy_len = substr_len < 31 ? substr_len : 31;
+                            strncpy(tokens[nr_token].str, substr_start, copy_len);
+                            tokens[nr_token].str[copy_len] = '\0';
+                            nr_token++;
+                        }
+                        break;
+                }
+                break;
+            }
         }
 
-        break;
-      }
-    }
-
-    if (i == NR_REGEX) {
-      printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
-      return false;
-    }
-  }  
-  return true;
-}
-
-
- bool check_parentheses(int p, int q, bool *success) {
-    if (tokens[p].type != TK_LPAREN || tokens[q].type != TK_RPAREN) {
-        return false;
-    }
-    
-    int count = 0;
-    for (int i = p; i <= q; i++) {
-        if (tokens[i].type == TK_LPAREN) {
-            count++;
-        } else if (tokens[i].type == TK_RPAREN) {
-            count--;
-            // 如果在到达q之前括号已经匹配完毕，说明不是被一对括号包围
-            if (count == 0 && i < q) {
-                return false;
-            }
-            if (count < 0) {
-                *success = false;
-                return false;
-            }
+        if (i == NR_REGEX) {
+            printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
+            return false;
         }
     }
     
-    return count == 0;
+    // 识别指针解引用：将某些*标记为DEREF
+    for (int i = 0; i < nr_token; i++) {
+        if (tokens[i].type == '*' && 
+            (i == 0 || 
+             tokens[i-1].type == TK_PLUS || tokens[i-1].type == TK_MINUS ||
+             tokens[i-1].type == TK_MUL || tokens[i-1].type == TK_DIV ||
+             tokens[i-1].type == TK_EQ || tokens[i-1].type == TK_NEQ ||
+             tokens[i-1].type == TK_AND || tokens[i-1].type == TK_LPAREN ||
+             tokens[i-1].type == TK_DEREF)) {
+            tokens[i].type = TK_DEREF;
+        }
+    }
+    
+    return true;
 }
 
  int find_main_op(int p, int q, bool *success) {
     int main_op_pos = -1;
-    int min_priority = 100; // 初始化为一个很大的数
+    int min_priority = 100;
     int bracket_count = 0;
     
-    // 从右向左扫描，找到优先级最低的运算符
+    // 运算符优先级（数值越小优先级越低）
+    // && : 0
+    // ==, != : 1  
+    // +, - : 2
+    // *, / : 3
+    // 单目运算符: 4 (在eval中单独处理)
+    
     for (int i = q; i >= p; i--) {
         if (tokens[i].type == TK_RPAREN) {
             bracket_count++;
@@ -173,31 +168,32 @@ static bool make_token(char *e) {
             }
         }
         
-        // 跳过括号内的运算符
         if (bracket_count > 0) {
             continue;
         }
         
-        // 检查当前token是否为运算符
-        int current_priority = 100; // 默认优先级（很高）
+        int current_priority = 100;
         
         switch (tokens[i].type) {
+            case TK_AND:
+                current_priority = 0;
+                break;
+            case TK_EQ:
+            case TK_NEQ:
+                current_priority = 1;
+                break;
             case TK_PLUS:
             case TK_MINUS:
-                current_priority = 1; // 加减法优先级最低
+                current_priority = 2;
                 break;
             case TK_MUL:
             case TK_DIV:
-                current_priority = 2; // 乘除法优先级中等
-                break;
-            case TK_EQ:
-                current_priority = 0; // 相等判断优先级最低
+                current_priority = 3;
                 break;
             default:
-                continue; // 不是运算符，继续扫描
+                continue;
         }
         
-        // 如果找到优先级更低或相同但更靠右的运算符，更新主运算符
         if (current_priority <= min_priority) {
             min_priority = current_priority;
             main_op_pos = i;
@@ -209,40 +205,63 @@ static bool make_token(char *e) {
 
 static word_t eval(int p, int q, bool *success) {
     if (p > q) {
-        // 空表达式
         *success = false;
         return 0;
     }
     else if (p == q) {
-        // 单个token，应该是数字
-        if (tokens[p].type == TK_NUM) {
-            return atoi(tokens[p].str);
-        } else {
-            *success = false;
-            return 0;
+        // 单个token：数字、十六进制数或寄存器
+        switch (tokens[p].type) {
+            case TK_NUM:
+                return atoi(tokens[p].str);
+            case TK_HEX_NUM:
+                return strtol(tokens[p].str, NULL, 16);
+            case TK_REG:
+                // 调用ISA相关的寄存器查询函数
+                return isa_reg_str2val(tokens[p].str + 1, success); // 去掉$前缀
+            default:
+                *success = false;
+                return 0;
         }
     }
     else if (check_parentheses(p, q, success)) {
-        // 表达式被括号包围，去掉括号递归求值
         if (!*success) return 0;
         return eval(p + 1, q - 1, success);
     }
     else {
-        // 寻找主运算符
+        // 检查是否为单目运算符（解引用或负号）
+        if (tokens[p].type == TK_DEREF || 
+            (tokens[p].type == TK_MINUS && 
+             (p == 0 || tokens[p-1].type == TK_PLUS || tokens[p-1].type == TK_MINUS ||
+              tokens[p-1].type == TK_MUL || tokens[p-1].type == TK_DIV ||
+              tokens[p-1].type == TK_EQ || tokens[p-1].type == TK_NEQ ||
+              tokens[p-1].type == TK_AND || tokens[p-1].type == TK_LPAREN))) {
+            
+            // 单目运算符：解引用或负号
+            word_t val = eval(p + 1, q, success);
+            if (!*success) return 0;
+            
+            if (tokens[p].type == TK_DEREF) {
+                // 指针解引用：从内存中读取uint32_t
+                return vaddr_read(val, 4);
+            } else {
+                // 负号
+                return -val;
+            }
+        }
+        
+        // 寻找主运算符（二元运算符）
         int op_pos = find_main_op(p, q, success);
         if (!*success || op_pos == -1) {
             *success = false;
             return 0;
         }
         
-        // 递归求值左右子表达式
         word_t left_val = eval(p, op_pos - 1, success);
         if (!*success) return 0;
         
         word_t right_val = eval(op_pos + 1, q, success);
         if (!*success) return 0;
         
-        // 根据主运算符进行计算
         switch (tokens[op_pos].type) {
             case TK_PLUS:
                 return left_val + right_val;
@@ -259,6 +278,10 @@ static word_t eval(int p, int q, bool *success) {
                 return left_val / right_val;
             case TK_EQ:
                 return (left_val == right_val) ? 1 : 0;
+            case TK_NEQ:
+                return (left_val != right_val) ? 1 : 0;
+            case TK_AND:
+                return (left_val && right_val) ? 1 : 0;
             default:
                 printf("Error: Unknown operator at position %d\n", op_pos);
                 *success = false;
@@ -267,21 +290,63 @@ static word_t eval(int p, int q, bool *success) {
     }
 }
 word_t expr(char *e, bool *success) {
-    // 重置成功标志
     *success = true;
     
-    // 进行词法分析（假设make_token函数已正确实现）
     if (!make_token(e)) {
         *success = false;
         return 0;
     }
-  
-    // 如果没有任何token
+    
     if (nr_token == 0) {
         *success = false;
         return 0;
     }
- 
-    // 进行递归求值
+    
+    // 验证括号匹配
+    if (!validate_parentheses()) {
+        *success = false;
+        return 0;
+    }
+    
     return eval(0, nr_token - 1, success);
+}
+
+// 辅助函数：验证括号匹配
+static bool validate_parentheses() {
+    int count = 0;
+    for (int i = 0; i < nr_token; i++) {
+        if (tokens[i].type == TK_LPAREN) {
+            count++;
+        } else if (tokens[i].type == TK_RPAREN) {
+            count--;
+            if (count < 0) {
+                return false;
+            }
+        }
+    }
+    return count == 0;
+}
+
+static bool check_parentheses(int p, int q, bool *success) {
+    if (tokens[p].type != TK_LPAREN || tokens[q].type != TK_RPAREN) {
+        return false;
+    }
+    
+    int count = 0;
+    for (int i = p; i <= q; i++) {
+        if (tokens[i].type == TK_LPAREN) {
+            count++;
+        } else if (tokens[i].type == TK_RPAREN) {
+            count--;
+            if (count == 0 && i < q) {
+                return false;
+            }
+            if (count < 0) {
+                *success = false;
+                return false;
+            }
+        }
+    }
+    
+    return count == 0;
 }
