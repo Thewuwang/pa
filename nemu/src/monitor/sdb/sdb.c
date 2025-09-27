@@ -226,7 +226,7 @@ void delete_watchpoint(int no){
 }
 
 void create_watchpoint(char* args){
-    WP *p =  new_wp();
+    WP* p =  new_wp();
     strcpy(p -> expr, args);
     bool success = false;
     int tmp = expr(p -> expr,&success);
